@@ -95,3 +95,45 @@ contain `.installed-by-personal-projects`.
 
 They are not in `skills-dist/`. To use one in Claude.ai or the desktop app, zip its folder
 from `~/.claude/skills/` and upload it under Settings, Capabilities, Skills.
+
+## Video and sound tools
+
+Four skills for making video and sound in code, and the tools they call.
+
+| Skill | What it is for | Repo |
+|---|---|---|
+| `video-tools` | Checks the tools are installed and says which skill fits which job | This repo |
+| `lemo-opuscar` | A short film or animation in one of about a hundred looks, made entirely in code | [lemomo-ai/lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar), MIT for code and CC BY-NC 4.0 for docs |
+| `earshot` | One sound effect from a request in words, rendered in code | [Leonxlnx/earshot](https://github.com/Leonxlnx/earshot), MIT |
+| `real-sound` | A soundtrack for a code-made video, from real licensed recordings placed on the picture's cue frames | The same earshot repo |
+
+The installer fetches the three outside skills at pinned commits, the same way as the design
+skills, and marks each folder it writes.
+
+The tools are installed by `scripts/video-tools.sh`, which the installer copies to
+`~/.claude/tools/video-tools/`:
+
+- **ffmpeg 7 with ffprobe.** Installed by the installer itself on Linux, since it is small. The
+  film library needs version 7 or later to master a film's sound. The static build has no
+  versioned address, so its checksum is the pin: when the publisher replaces the build, the
+  download fails the check and the script says so. On a Mac, run `brew install ffmpeg`.
+- **The Lemo-Opuscar style library**, at the same commit as its skill, in `~/lemo-opuscar`,
+  with its two Node packages installed from its lockfile and its Python packages at the
+  versions in `setup/video-constraints.txt`. It is about 300 MB.
+- **The earshot command**, at the same commit as its skills, in its own Python environment.
+  It is about 400 MB.
+
+The library and earshot are not installed until a video task asks for them: the `video-tools`
+skill tells Claude to run the script, which took under a minute in a cloud session. To
+install everything up front, set `CLAUDE_VIDEO=all` before the installer. Set `CLAUDE_VIDEO=0`
+to skip the skills and the tools.
+
+Not installed: the film library's voice and music tiers, earshot's listening models, and
+earshot's MCP server. The skills work through the command line without them.
+
+Tested together on Nov 29, 2026 in a cloud session: a two-second test film rendered to
+1920 by 1080, a generated sound mixed in, and the result mastered with ffmpeg 7.
+
+To upgrade anything, read the new version, change its pin in both `scripts/install-global.sh`
+and `scripts/video-tools.sh`, install without the constraints file, test a render and a sound,
+and replace `setup/video-constraints.txt` with the new `pip freeze`.

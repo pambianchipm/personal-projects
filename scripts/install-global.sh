@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Install the co-write, humanizer, and storyscope skills for every Claude Code project on
-# this machine, add the co-write rule to ~/.claude/CLAUDE.md, and install two sets of
-# third-party skills: claude-ads and the design skills (both pinned, see setup/README.md).
+# Install the co-write, humanizer, storyscope and video-tools skills for every Claude Code
+# project on this machine, add the co-write rule to ~/.claude/CLAUDE.md, and install three sets
+# of third-party skills: claude-ads, the design skills and the video skills (all pinned, see
+# setup/README.md). It also puts ffmpeg 7 on the path where it can.
 #
 # From a checkout:  scripts/install-global.sh
 # From anywhere:    curl -fsSL https://raw.githubusercontent.com/pambianchipm/personal-projects/main/scripts/install-global.sh | bash
@@ -9,10 +10,10 @@
 # Safe to rerun. It replaces only these three skill folders, design skill folders it wrote
 # itself, and the marked block in ~/.claude/CLAUDE.md. Set CLAUDE_HOME to install somewhere
 # other than ~/.claude. Set CLAUDE_ADS=0 to skip claude-ads, CLAUDE_DESIGN=0 to skip the
-# design skills.
+# design skills, CLAUDE_VIDEO=0 to skip the video skills and tools.
 set -euo pipefail
 
-skills=(co-write humanizer storyscope)
+skills=(co-write humanizer storyscope video-tools)
 repo_url="https://github.com/pambianchipm/personal-projects.git"
 claude_home="${CLAUDE_HOME:-$HOME/.claude}"
 begin="<!-- BEGIN co-write (managed by personal-projects/scripts/install-global.sh) -->"
@@ -133,4 +134,64 @@ if [ "${CLAUDE_DESIGN:-1}" != "0" ]; then
     done
   done
   rm -rf "$design_tmp"
+fi
+
+# Third-party: video skills (lemo-opuscar: MIT code and CC BY-NC docs; earshot and real-sound:
+# MIT). Same rules as the design skills above: each repo is pinned to a commit, only the named
+# skill folders are copied, and a folder this installer did not write is left alone. Only the
+# skill folders are fetched, since both repos are large. The tools these skills call (ffmpeg 7,
+# the style library, the earshot command) are installed by scripts/video-tools.sh at the same
+# pins: ffmpeg now, because it is small, and the rest the first time a video task asks for
+# them. Set CLAUDE_VIDEO=0 to skip all of it, or CLAUDE_VIDEO=all to install every tool now.
+# Nothing in this block can fail the installer. See the video section in setup/README.md.
+video_sources=(
+  "lemomo-ai/lemo-opuscar 439b98af08b04400f8fd8a8dd19cd773c0c96532 plugin/skills lemo-opuscar"
+  "Leonxlnx/earshot 7a7f7c5c70d4a763a1eca4b3666af7c77e313f97 skills earshot real-sound"
+)
+if [ "${CLAUDE_VIDEO:-1}" != "0" ]; then
+  video_tmp="$(mktemp -d)"
+  for entry in "${video_sources[@]}"; do
+    read -r repo sha dir names <<< "$entry"
+    checkout="$video_tmp/${repo//\//-}"
+    if ! { git init --quiet "$checkout" \
+      && git -C "$checkout" sparse-checkout set "$dir" 2>/dev/null \
+      && git -C "$checkout" fetch --quiet --depth 1 --filter=blob:none "https://github.com/$repo.git" "$sha" \
+      && git -C "$checkout" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; }; then
+      echo "video: could not fetch $repo at $sha; skipped" >&2
+      continue
+    fi
+    for name in $names; do
+      target="$claude_home/skills/$name"
+      if [ -e "$target" ] && [ ! -e "$target/$design_marker" ]; then
+        echo "video: $target exists and was not installed by this script; left alone" >&2
+        continue
+      fi
+      if [ ! -f "$checkout/$dir/$name/SKILL.md" ]; then
+        echo "video: $name not found in $repo at $sha; skipped" >&2
+        continue
+      fi
+      rm -rf "${target:?}"
+      if cp -R "$checkout/$dir/$name" "$target"; then
+        [ -f "$target/LICENSE" ] || cp "$checkout/LICENSE" "$target/LICENSE" 2>/dev/null || true
+        echo "$repo@$sha" > "$target/$design_marker"
+        echo "installed skill: $target"
+      else
+        echo "video: could not copy $name; skipped" >&2
+      fi
+    done
+  done
+  rm -rf "$video_tmp"
+
+  tools_dir="$claude_home/tools/video-tools"
+  if mkdir -p "$tools_dir" \
+    && cp "$src/scripts/video-tools.sh" "$tools_dir/video-tools.sh" \
+    && cp "$src/setup/video-constraints.txt" "$tools_dir/video-constraints.txt"; then
+    chmod +x "$tools_dir/video-tools.sh" || true
+    echo "installed: $tools_dir/video-tools.sh"
+    video_step="ffmpeg"; [ "${CLAUDE_VIDEO:-1}" = "all" ] && video_step="all"
+    bash "$tools_dir/video-tools.sh" "$video_step" \
+      || echo "video: tools step '$video_step' did not finish; run $tools_dir/video-tools.sh later" >&2
+  else
+    echo "video: could not copy the tools script; skipped" >&2
+  fi
 fi
