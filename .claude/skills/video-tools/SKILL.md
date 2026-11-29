@@ -46,7 +46,22 @@ Work in this order.
 - Write a `CREDITS` file in the project for every recording used: title, creator, licence, and the page it came from. Use the result's own `attribution` line.
 - A style in the film library can carry third-party fonts, samples or characters with their own terms. Read the style's notes before using it in something that will be published.
 
+## A generated voice
+
+Generated narration is allowed when it is good. Use it for a narrated animation or a cutaway. It does not replace a real person who is meant to be on camera.
+
+```bash
+bash ~/.claude/tools/video-tools/video-tools.sh voice
+```
+
+That adds the film library's voice tier, about 1 GB: Kokoro, an offline English voice model under the Apache 2.0 licence, and a speech check. Lines go in a small JSON file and `core/tts/tts.py` writes one sound file per line (`~/lemo-opuscar/core/README.md` has the command).
+
+- **Always run the speech check** (`core/tts/asr_check.py`) on every line, because you cannot hear the result. In the first test it caught "retyping" spoken wrongly by two of four voices. Respell the word and render again until the check passes.
+- **Let the user pick the voice by ear.** Render the same two sentences in three or four voices and send the files before narrating a whole film.
+- **Use the offline model for anything published.** The tier also installs a client for an online voice service run by another company. Its terms for commercial use are not ours to assume, so leave it alone unless the user says otherwise.
+- **An advertisement may need a disclosure.** Some places require an ad to say when a performer in it is generated. If the project's notes mention such a rule, follow them, and say so to the user before a narrated ad is published.
+
 ## Do not install without being asked
 
-- The film library's voice and music tiers, and earshot's listening models. They are large downloads, and a generated voice in a published video is the user's decision.
+- The film library's music tier and earshot's listening models. They are large downloads.
 - Any other plugin or tool a video or a post recommends. Read it first, and add it to the installer with a pinned commit if it earns a place.

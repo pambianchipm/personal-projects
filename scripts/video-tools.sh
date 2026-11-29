@@ -4,6 +4,8 @@
 #
 #   scripts/video-tools.sh            everything
 #   scripts/video-tools.sh ffmpeg     only ffmpeg (small and quick)
+#   scripts/video-tools.sh voice      add the film library's voice tier: an offline English voice
+#                                     model (Kokoro, Apache 2.0) and a speech check. About 1 GB.
 #   scripts/video-tools.sh check      print what is installed, change nothing
 #
 # Safe to rerun: each part is skipped when its pinned version is already in place. Files go
@@ -123,6 +125,19 @@ do_earshot() {
   say "earshot: commit ${earshot_sha:0:7}, linked into $bin"
 }
 
+do_voice() {
+  local lib="$opuscar_home"
+  [ "$(git -C "$lib" rev-parse HEAD 2>/dev/null || true)" = "$opuscar_sha" ] || do_opuscar
+  local vsig; vsig="$(cat "$lib/requirements-voice.txt" | cksum | cut -d' ' -f1)-$("$lib/.venv/bin/python" -V 2>&1 | cut -d. -f1,2)"
+  if [ "$(cat "$lib/.venv/.lemo-voice" 2>/dev/null || true)" != "$vsig" ]; then
+    pip_install "$lib/.venv" -r "$lib/requirements-voice.txt"
+    echo "$vsig" > "$lib/.venv/.lemo-voice"
+  fi
+  # the voice model: fetched by the library's own script, from the release it names
+  [ -f "$lib/core/tts/kokoro-v1.0.onnx" ] && [ -f "$lib/core/tts/voices-v1.0.bin" ] || (cd "$lib" && sh tools/fetch.sh voice 2>/dev/null)
+  say "voice: Kokoro model and speech check installed in $lib"
+}
+
 do_check() {
   local f; f="$(command -v ffmpeg || true)"
   if [ -n "$f" ]; then say "ffmpeg:       $("$f" -version | head -1 | cut -d' ' -f3) at $f"; else say "ffmpeg:       missing"; fi
@@ -130,11 +145,13 @@ do_check() {
   say "lemo-opuscar: $(git -C "$opuscar_home" rev-parse --short HEAD 2>/dev/null || echo missing) (pin ${opuscar_sha:0:7})"
   say "earshot:      $(cat "$home/earshot-venv/.pinned" 2>/dev/null | cut -c1-7 || true) $(command -v earshot || echo missing) (pin ${earshot_sha:0:7})"
   say "node:         $(node -v 2>/dev/null || echo missing)"
+  if [ -f "$opuscar_home/core/tts/kokoro-v1.0.onnx" ]; then say "voice:        installed"; else say "voice:        not installed (video-tools.sh voice)"; fi
 }
 
 case "${1:-all}" in
   ffmpeg) do_ffmpeg ;;
+  voice) do_voice ;;
   check) do_check ;;
   all) rc=0; do_ffmpeg || rc=1; do_opuscar || rc=1; do_earshot || rc=1; do_check; exit $rc ;;
-  *) say "usage: video-tools.sh [ffmpeg|check]"; exit 2 ;;
+  *) say "usage: video-tools.sh [ffmpeg|voice|check]"; exit 2 ;;
 esac

@@ -128,11 +128,18 @@ skill tells Claude to run the script, which took under a minute in a cloud sessi
 install everything up front, set `CLAUDE_VIDEO=all` before the installer. Set `CLAUDE_VIDEO=0`
 to skip the skills and the tools.
 
-Not installed: the film library's voice and music tiers, earshot's listening models, and
-earshot's MCP server. The skills work through the command line without them.
+A generated voice is one more step, `~/.claude/tools/video-tools/video-tools.sh voice`. It
+adds the film library's voice tier, about 1 GB: Kokoro, an offline English voice model under
+the Apache 2.0 licence, and a speech check that catches words spoken wrongly. It is installed
+only when asked for.
+
+Not installed: the film library's music tier, earshot's listening models, and earshot's MCP
+server. The skills work through the command line without them.
 
 Tested together on Nov 29, 2026 in a cloud session: a two-second test film rendered to
-1920 by 1080, a generated sound mixed in, and the result mastered with ffmpeg 7.
+1920 by 1080, a generated sound mixed in, and the result mastered with ffmpeg 7. The voice
+tier was tested the same day: three sentences in four voices, with the speech check run on
+each.
 
 To upgrade anything, read the new version, change its pin in both `scripts/install-global.sh`
 and `scripts/video-tools.sh`, install without the constraints file, test a render and a sound,
