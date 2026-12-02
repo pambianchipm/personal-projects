@@ -28,3 +28,6 @@ reach Phin's other machines, cloud sessions, and the Claude app.
   `setup/README.md` before changing the pin.
 - It installs sixteen third-party design skills the same way, each repo pinned to a commit.
   See the design skills section in `setup/README.md` before changing a pin.
+- `video-tools` is a fourth skill of ours. The installer also puts ffmpeg 7 on the path and fetches
+  the third-party video skills at pinned versions; the heavier tools install the first time a video
+  task asks for them. See the video section in `setup/README.md` before changing a pin.
